@@ -32,9 +32,12 @@ async function loadModels() {
         const data = await r.json();
         sel.innerHTML = '';
         const pd = data.find(d => d.provider === p);
-        const models = pd ? pd.models : [];
+        const models = pd ? pd.models.filter(m => !m.includes('embed') && !m.includes('nomic')) : [];
         if (!models.length) sel.innerHTML = '<option value="">No models found</option>';
-        else models.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o); });
+        else {
+            models.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; sel.appendChild(o); });
+            sel.value = models[0];
+        }
     } catch (e) {
         sel.innerHTML = '<option value="">Error loading models</option>';
     }
@@ -68,6 +71,7 @@ async function sendMessage() {
     };
     if (p === 'openai') body.apiKey = document.getElementById('openai-key').value;
     if (p === 'ollama') body.ollamaUrl = document.getElementById('ollama-url').value;
+    body.useRag = document.getElementById('rag-toggle').checked;
 
     try {
         const res = await fetch('/api/chat/stream', {
@@ -116,6 +120,11 @@ function handleSSEEvent(eventType, data) {
         loadSessions();
         return;
     }
+    if (eventType === 'rag') {
+        const parsed = JSON.parse(data);
+        showRagStatus(parsed.chunks);
+        return;
+    }
     if (eventType === 'token') {
         const parsed = JSON.parse(data);
         appendToBubble(parsed.t);
@@ -132,6 +141,15 @@ function handleSSEEvent(eventType, data) {
         abortStreaming(data);
         return;
     }
+}
+
+function showRagStatus(chunks) {
+    const box = document.getElementById('chat-box');
+    const div = document.createElement('div');
+    div.className = 'rag-status';
+    div.textContent = 'RAG: ' + chunks + ' context chunk(s) retrieved';
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
 }
 
 function startStreamingBubble() {
@@ -248,6 +266,88 @@ function addMessage(role, content, model) {
 
 function escHtml(s) { const d = document.createElement('div'); d.appendChild(document.createTextNode(s)); return d.innerHTML; }
 
+function toggleDocSection() {
+    document.querySelector('.sidebar-section-header').classList.toggle('collapsed');
+    document.getElementById('doc-section').classList.toggle('collapsed');
+}
+
+function setDocStatus(msg, type) {
+    let el = document.getElementById('doc-status');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'doc-status';
+        document.getElementById('doc-section').insertBefore(el, document.getElementById('doc-list'));
+    }
+    el.textContent = msg;
+    el.className = 'doc-status ' + (type || '');
+    if (!type) { setTimeout(() => { if (el.textContent === msg) el.className = ''; }, 5000); }
+}
+
+document.getElementById('doc-file').addEventListener('change', function() {
+    document.getElementById('doc-file-name').textContent = this.files[0] ? this.files[0].name : 'No file selected';
+});
+
+async function uploadDoc() {
+    const input = document.getElementById('doc-file');
+    const file = input.files[0];
+    if (!file) return;
+    const btn = document.querySelector('.doc-upload .btn-new');
+    const orig = btn.textContent;
+    btn.textContent = 'Processing...';
+    btn.disabled = true;
+    const form = new FormData();
+    form.append('file', file);
+    const url = document.getElementById('ollama-url').value;
+    if (url) form.append('ollamaUrl', url);
+    const p = document.getElementById('provider').value;
+    const key = document.getElementById('openai-key').value;
+    if (p === 'openai' && key) form.append('openaiKey', key);
+    try {
+        const r = await fetch('/api/documents/upload', { method: 'POST', body: form });
+        if (!r.ok) throw new Error((await r.text()).substring(0, 200));
+        input.value = '';
+        document.getElementById('doc-file-name').textContent = 'No file selected';
+        loadDocs();
+        setDocStatus('Uploaded: ' + file.name + ' — embeddings created', 'success');
+        document.getElementById('rag-toggle').checked = true;
+        document.querySelector('.rag-toggle').classList.add('active');
+    } catch (e) {
+        setDocStatus('Failed: ' + e.message, 'error');
+    } finally {
+        btn.textContent = orig;
+        btn.disabled = false;
+    }
+}
+
+async function loadDocs() {
+    try {
+        const r = await fetch('/api/documents');
+        const docs = await r.json();
+        const list = document.getElementById('doc-list');
+        list.innerHTML = '';
+        docs.forEach(d => {
+            const div = document.createElement('div');
+            div.className = 'doc-item';
+            div.innerHTML = `<span class="name">${escHtml(d.filename)}</span>
+                <span class="delete-btn" onclick="event.stopPropagation();deleteDoc(${d.id})">×</span>`;
+            list.appendChild(div);
+        });
+    } catch (e) {}
+}
+
+async function deleteDoc(id) {
+    if (!confirm('Delete this document?')) return;
+    try {
+        await fetch(`/api/documents/${id}`, { method: 'DELETE' });
+        loadDocs();
+    } catch (e) {}
+}
+
+document.getElementById('rag-toggle').addEventListener('change', function() {
+    document.querySelector('.rag-toggle').classList.toggle('active', this.checked);
+});
+
 toggleProvider();
 loadModels();
 loadSessions();
+loadDocs();

@@ -123,7 +123,7 @@ public class StreamingService {
                 .collect(Collectors.toList());
 
         mapper.writeValue(conn.getOutputStream(), Map.of(
-                "model", request.getModel() != null ? request.getModel() : "llama3.2",
+                "model", request.getModel() != null && !request.getModel().isBlank() ? request.getModel() : "llama3.2:3b",
                 "messages", messages,
                 "stream", true
         ));

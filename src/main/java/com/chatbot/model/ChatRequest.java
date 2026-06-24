@@ -8,6 +8,7 @@ public class ChatRequest {
     private String model;
     private String apiKey;
     private String ollamaUrl;
+    private boolean useRag;
     private List<Message> messages;
 
     public Long getSessionId() { return sessionId; }
@@ -20,6 +21,8 @@ public class ChatRequest {
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
     public String getOllamaUrl() { return ollamaUrl; }
     public void setOllamaUrl(String ollamaUrl) { this.ollamaUrl = ollamaUrl; }
+    public boolean isUseRag() { return useRag; }
+    public void setUseRag(boolean useRag) { this.useRag = useRag; }
     public List<Message> getMessages() { return messages; }
     public void setMessages(List<Message> messages) { this.messages = messages; }
 

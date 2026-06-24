@@ -15,6 +15,25 @@
                 <button onclick="newSession()" class="btn-new">+ New Chat</button>
             </div>
             <div id="session-list" class="session-list"></div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-header" onclick="toggleDocSection()">
+                    <h2>Documents</h2>
+                    <span class="collapse-icon">▼</span>
+                </div>
+                <div id="doc-section" class="doc-section">
+                    <div class="doc-upload">
+                        <label class="doc-file-label">
+                            <input type="file" id="doc-file" accept=".txt,.md,.json,.csv,.xml,.yaml,.yml,.docx,.doc,.pdf">
+                            <span class="doc-file-btn">Choose File</span>
+                        </label>
+                        <span id="doc-file-name" class="doc-file-name">No file selected</span>
+                        <button onclick="uploadDoc()" class="btn-new">Upload</button>
+                    </div>
+                    <div class="doc-hint">Supported: .txt .md .pdf .docx .doc .json .csv .xml</div>
+                    <div id="doc-list" class="doc-list"></div>
+                </div>
+            </div>
         </aside>
 
         <div class="container">
@@ -52,6 +71,10 @@
             </div>
 
             <div class="input-area">
+                <label class="rag-toggle" title="Retrieve context from uploaded documents">
+                    <input type="checkbox" id="rag-toggle">
+                    <span class="rag-label">RAG</span>
+                </label>
                 <textarea id="user-input" rows="3" placeholder="Type your message..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
                 <button onclick="sendMessage()" id="send-btn">Send</button>
             </div>

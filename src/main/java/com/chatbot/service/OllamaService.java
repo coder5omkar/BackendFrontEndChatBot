@@ -22,7 +22,7 @@ public class OllamaService {
                 .build();
 
         var body = Map.of(
-                "model", request.getModel() != null ? request.getModel() : "llama3.2",
+                "model", request.getModel() != null && !request.getModel().isBlank() ? request.getModel() : "llama3.2:3b",
                 "messages", request.getMessages().stream()
                         .map(m -> Map.of("role", m.getRole(), "content", m.getContent()))
                         .collect(Collectors.toList()),

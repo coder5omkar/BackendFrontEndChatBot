@@ -68,3 +68,37 @@ header { padding: 10px 20px; border-bottom: 1px solid #1e1e3a; }
 
 .typing { align-self: flex-start; padding: 10px 14px; border-radius: 14px; background: #1a1a30; border: 1px solid #252545; font-size: 14px; color: #666; }
 .streaming { border: 1px solid #e94560 !important; }
+
+.sidebar-section { border-top: 1px solid #1e1e3a; }
+.sidebar-section-header { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.sidebar-section-header h2 { font-size: 14px; color: #888; letter-spacing: 0.5px; text-transform: uppercase; }
+.sidebar-section-header .collapse-icon { color: #555; font-size: 10px; transition: transform 0.2s; }
+.sidebar-section-header.collapsed .collapse-icon { transform: rotate(-90deg); }
+.doc-section { padding: 4px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+.doc-section.collapsed { display: none; }
+.doc-upload { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.doc-upload input[type="file"] { display: none; }
+.doc-file-label { cursor: pointer; }
+.doc-file-btn { display: inline-block; padding: 5px 10px; border: 1px solid #2a2a4a; border-radius: 5px; background: #13132a; color: #ccc; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.doc-file-btn:hover { background: #1e1e3a; color: #fff; }
+.doc-file-name { font-size: 10px; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80px; flex: 1; }
+.doc-upload .btn-new { font-size: 11px; padding: 5px 10px; width: auto; }
+.doc-hint { font-size: 10px; color: #555; letter-spacing: 0.2px; }
+.doc-list { display: flex; flex-direction: column; gap: 1px; max-height: 200px; overflow-y: auto; }
+.doc-item { padding: 6px 8px; border-radius: 4px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; color: #999; }
+.doc-item:hover { background: #1a1a35; color: #ddd; }
+.doc-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-item .delete-btn { font-size: 12px; color: #555; cursor: pointer; padding: 0 4px; visibility: hidden; }
+.doc-item:hover .delete-btn { visibility: visible; }
+.doc-item .delete-btn:hover { color: #e94560; }
+
+.rag-toggle { display: flex; align-items: center; gap: 4px; cursor: pointer; padding: 6px 8px; border: 1px solid #2a2a4a; border-radius: 6px; background: #13132a; align-self: flex-end; margin-bottom: 2px; transition: border-color 0.2s, background 0.2s; }
+.rag-toggle.active { border-color: #e94560; background: #1e1e3a; }
+.rag-toggle input { display: none; }
+.rag-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; user-select: none; }
+.rag-toggle.active .rag-label { color: #e94560; }
+
+.rag-status { align-self: flex-start; font-size: 11px; color: #e94560; padding: 2px 0 0 4px; letter-spacing: 0.3px; }
+.doc-status { font-size: 11px; padding: 4px 8px; border-radius: 4px; }
+.doc-status.success { color: #4caf50; }
+.doc-status.error { color: #e94560; }
