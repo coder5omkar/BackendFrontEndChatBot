@@ -1,6 +1,0 @@
-com\chatbot\model\ChatMessage.class
-com\chatbot\repository\SessionRepository.class
-com\chatbot\service\StreamingService.class
-com\chatbot\repository\MessageRepository.class
-com\chatbot\model\ChatSession.class
-com\chatbot\model\SessionDTO.class
