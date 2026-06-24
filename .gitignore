@@ -1,0 +1,15 @@
+target/
+data/
+*.log
+*.err.log
+.mvn/
+mvnw
+mvnw.cmd
+.idea/
+*.iml
+.vscode/
+*.class
+*.jar
+*.war
+!target/*.jar
+HELP.md
