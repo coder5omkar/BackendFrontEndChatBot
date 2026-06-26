@@ -67,7 +67,7 @@ public class ChatController {
 
         int ragChunks = 0;
         if (request.isUseRag() && lastMsg != null && "user".equals(lastMsg.getRole())) {
-            String context = ragService.retrieveContext(lastMsg.getContent(), request.getOllamaUrl(), request.getApiKey());
+            String context = ragService.retrieveContext(lastMsg.getContent(), request.getOllamaUrl());
             if (!context.isBlank()) {
                 ragChunks = context.split("\\n---\\n").length + 1;
                 lastMsg.setContent("Use the following context to answer.\n\nContext:\n---\n" + context + "\n---\n\nQuestion: " + lastMsg.getContent());
@@ -162,10 +162,9 @@ public class ChatController {
 
     @PostMapping("/documents/upload")
     public Document uploadDocument(@RequestParam("file") MultipartFile file,
-                                    @RequestParam(required = false) String ollamaUrl,
-                                    @RequestParam(required = false) String openaiKey) throws IOException {
+                                    @RequestParam(required = false) String ollamaUrl) throws IOException {
         String content = textExtractor.extractText(file);
-        return ragService.ingestDocument(file.getOriginalFilename(), content, ollamaUrl, openaiKey);
+        return ragService.ingestDocument(file.getOriginalFilename(), content, ollamaUrl);
     }
 
     @GetMapping("/documents")

@@ -23,7 +23,6 @@ public class RagService {
     private static final int CHUNK_OVERLAP = 100;
     private static final int TOP_K = 3;
     private static final String OLLAMA_EMBED_MODEL = "nomic-embed-text";
-    private static final String OPENAI_EMBED_MODEL = "text-embedding-3-small";
     private static final String DEFAULT_OLLAMA_URL = "http://localhost:11434";
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -36,16 +35,13 @@ public class RagService {
     }
 
     @Transactional
-    public Document ingestDocument(String filename, String content, String ollamaUrl, String openaiKey) {
+    public Document ingestDocument(String filename, String content, String ollamaUrl) {
         var doc = docRepo.save(new Document(filename, content));
         var chunks = chunkText(content);
-        boolean useOpenAI = openaiKey != null && !openaiKey.isBlank();
-        String provider = useOpenAI ? "openai" : "ollama";
-        String model = useOpenAI ? OPENAI_EMBED_MODEL : OLLAMA_EMBED_MODEL;
 
         for (int i = 0; i < chunks.size(); i++) {
-            var embedding = serializeEmbedding(generateEmbedding(chunks.get(i), ollamaUrl, openaiKey));
-            chunkRepo.save(new DocumentChunk(doc.getId(), i, chunks.get(i), embedding, provider, model));
+            var embedding = serializeEmbedding(generateOllamaEmbedding(chunks.get(i), ollamaUrl));
+            chunkRepo.save(new DocumentChunk(doc.getId(), i, chunks.get(i), embedding, "ollama", OLLAMA_EMBED_MODEL));
         }
 
         return doc;
@@ -61,29 +57,12 @@ public class RagService {
         return docRepo.findAll();
     }
 
-    public String retrieveContext(String query, String ollamaUrl, String openaiKey) {
+    public String retrieveContext(String query, String ollamaUrl) {
         var allChunks = chunkRepo.findAll();
 
         if (allChunks.isEmpty()) return "";
 
-        // Use the same embedding provider/model as the stored chunks
-        var sample = allChunks.get(0);
-        String embedProvider = sample.getEmbeddingProvider();
-        String embedModel = sample.getEmbeddingModel();
-        float[] queryEmbedding;
-
-        if (embedProvider == null) {
-            // legacy chunk without provider tracking — use current preference
-            if (openaiKey != null && !openaiKey.isBlank()) {
-                queryEmbedding = generateOpenAIEmbedding(query, openaiKey);
-            } else {
-                queryEmbedding = generateOllamaEmbedding(query, ollamaUrl);
-            }
-        } else if ("openai".equals(embedProvider)) {
-            queryEmbedding = generateOpenAIEmbedding(query, openaiKey != null ? openaiKey : "");
-        } else {
-            queryEmbedding = generateOllamaEmbedding(query, ollamaUrl);
-        }
+        float[] queryEmbedding = generateOllamaEmbedding(query, ollamaUrl);
 
         var scored = allChunks.stream()
                 .map(chunk -> {
@@ -140,43 +119,6 @@ public class RagService {
         }
 
         return chunks;
-    }
-
-    private float[] generateEmbedding(String text, String ollamaUrl, String openaiKey) {
-        if (openaiKey != null && !openaiKey.isBlank()) {
-            return generateOpenAIEmbedding(text, openaiKey);
-        }
-        return generateOllamaEmbedding(text, ollamaUrl);
-    }
-
-    private float[] generateOpenAIEmbedding(String text, String apiKey) {
-        try {
-            URL url = new URL("https://api.openai.com/v1/embeddings");
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-            conn.setRequestProperty("Content-Type", "application/json");
-            conn.setDoOutput(true);
-
-            mapper.writeValue(conn.getOutputStream(), Map.of(
-                    "model", OPENAI_EMBED_MODEL,
-                    "input", text
-            ));
-
-            JsonNode json = mapper.readTree(conn.getInputStream());
-            var data = json.get("data");
-            if (data != null && data.isArray() && data.size() > 0) {
-                var embeddingArray = data.get(0).get("embedding");
-                float[] embedding = new float[embeddingArray.size()];
-                for (int i = 0; i < embeddingArray.size(); i++) {
-                    embedding[i] = (float) embeddingArray.get(i).asDouble();
-                }
-                return embedding;
-            }
-            throw new RuntimeException("No embedding in response: " + json);
-        } catch (Exception e) {
-            throw new RuntimeException("OpenAI embedding failed: " + e.getMessage(), e);
-        }
     }
 
     private float[] generateOllamaEmbedding(String text, String baseUrl) {

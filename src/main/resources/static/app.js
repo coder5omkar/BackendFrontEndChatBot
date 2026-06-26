@@ -299,9 +299,6 @@ async function uploadDoc() {
     form.append('file', file);
     const url = document.getElementById('ollama-url').value;
     if (url) form.append('ollamaUrl', url);
-    const p = document.getElementById('provider').value;
-    const key = document.getElementById('openai-key').value;
-    if (p === 'openai' && key) form.append('openaiKey', key);
     try {
         const r = await fetch('/api/documents/upload', { method: 'POST', body: form });
         if (!r.ok) throw new Error((await r.text()).substring(0, 200));
